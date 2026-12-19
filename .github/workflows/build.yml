@@ -222,7 +222,11 @@ jobs:
         working-directory: openwrt
         run: |
           set -euo pipefail
-          make -j"$(nproc)"
+          if ! make -j"$(nproc)"; then
+            echo "===== build failed: retry mt_wifi with V=s ====="
+            make -j1 V=s package/mtk/drivers/mt_wifi/compile || true
+            exit 1
+          fi
 
       - name: Upload images
         run: |
