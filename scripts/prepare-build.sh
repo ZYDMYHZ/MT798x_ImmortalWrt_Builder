@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Prepare a checked-out ImmortalWrt tree for the build:
+#   0. copy repo-local packages (packages/<name>/) into the source tree
 #   1. append custom feeds (if any) and run feeds update/install
 #   2. assemble .config from the common + device configs, run defconfig
 #   3. disable bundling of custom feeds into the image
@@ -49,6 +50,19 @@ fi
 
 cd "$OPENWRT_DIR"
 
+# 0. Drop repo-local packages into the source tree before the first package
+#    metadata scan, so prepare-tmpinfo/Kconfig can see them.
+if [[ -d "$BUILDER_REPO/packages" ]]; then
+  shopt -s nullglob
+  for pkg in "$BUILDER_REPO/packages"/*/; do
+    pkg_name="$(basename "$pkg")"
+    log::info "Installing local package: $pkg_name"
+    mkdir -p "package/$pkg_name"
+    cp -a "$pkg/." "package/$pkg_name/"
+  done
+  shopt -u nullglob
+fi
+
 # 1. Configure feeds.
 [[ -f feeds.conf ]] || cp feeds.conf.default feeds.conf
 
@@ -67,15 +81,28 @@ if [[ -n "$FEEDS" ]]; then
       sed -i -E "/^src-\S+[[:space:]]+${feed_name}[[:space:]]/d" feeds.conf
       echo "$line" >>feeds.conf
     fi
-    # Update + install each custom feed individually so failures are obvious.
-    log::info "Updating feed: $feed_name"
-    ./scripts/feeds update "$feed_name"
+  done <<<"$FEEDS"
+fi
+
+# Update every feed before installing any of them. `scripts/feeds install`
+# triggers prepare-tmpinfo, which scans the in-tree package/ tree; the
+# in-tree LuCI apps include $(TOPDIR)/feeds/luci/luci.mk. Installing a
+# custom feed first would scan them before feeds/luci exists, cache an
+# empty stamp and make defconfig silently drop those packages later.
+log::info "Updating all feeds"
+./scripts/feeds update -a
+
+if [[ -n "$FEEDS" ]]; then
+  log::info "Installing custom feeds:"
+  while IFS= read -r line; do
+    [[ -z "$line" ]] && continue
+    feed_name="$(awk '{print $2}' <<<"$line")"
+    log::info "  $feed_name"
     ./scripts/feeds install -a -p "$feed_name"
   done <<<"$FEEDS"
 fi
 
-log::info "Updating + installing all feeds"
-./scripts/feeds update -a
+log::info "Installing all feeds"
 ./scripts/feeds install -a
 
 # 1b. Apply local patches to feed packages
