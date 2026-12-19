@@ -1,0 +1,50 @@
+#!/bin/sh
+#
+# USB WAN auto-provisioning (phone USB tethering / 4G-5G modem dongles).
+#
+# net hotplug: $ACTION = add|remove, $INTERFACE = kernel netdev name.
+# On add: create (or re-enable) the 'usbwan' interface with DHCP on the new
+# netdev, put it in the WAN firewall zone, then reload network + firewall.
+# On remove: disable the usbwan interface again.
+#
+# Sourced by /sbin/hotplug-call, so no executable bit is needed.
+
+[ -n "$INTERFACE" ] || exit 0
+case "$INTERFACE" in
+	usb0|eth2|wwan0) ;;
+	*) exit 0 ;;
+esac
+
+case "$ACTION" in
+add)
+	uci -q get network.usbwan >/dev/null 2>&1 || {
+		uci set network.usbwan=interface
+		uci set network.usbwan.proto='dhcp'
+	}
+	uci set network.usbwan.device="$INTERFACE"
+	uci -q delete network.usbwan.disabled || true
+	uci commit network
+
+	# Add usbwan to the WAN firewall zone (find the zone by name, not index).
+	for z in $(uci -q show firewall | sed -n "s/^firewall\.\([^.]*\)\.name='wan'$/\1/p"); do
+		case " $(uci -q get firewall.$z.network) " in
+			*" usbwan "*) ;;
+			*) uci -q add_list "firewall.$z.network=usbwan" ;;
+		esac
+	done
+	uci commit firewall
+
+	/etc/init.d/network reload
+	/etc/init.d/firewall reload
+	logger -t usbwan-hotplug "USB WAN $INTERFACE attached: usbwan enabled"
+	;;
+remove)
+	if uci -q get network.usbwan >/dev/null 2>&1; then
+		uci set network.usbwan.disabled='1'
+		uci commit network
+		/etc/init.d/network reload
+	fi
+	logger -t usbwan-hotplug "USB WAN $INTERFACE removed: usbwan disabled"
+	;;
+esac
+exit 0
