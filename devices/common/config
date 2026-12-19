@@ -58,15 +58,79 @@ CONFIG_PACKAGE_luci-app-firewall=y
 CONFIG_PACKAGE_luci-i18n-base-zh-cn=y
 CONFIG_PACKAGE_luci-i18n-firewall-zh-cn=y
 
-## SQM (cake). Works together with HNAT: hnat-detect watches the firewall and
-## keeps offload coherent; shape to ~90-95% of line rate before enabling.
-CONFIG_PACKAGE_luci-app-sqm=y
-CONFIG_PACKAGE_luci-i18n-sqm-zh-cn=y
+## ---------------------------------------------------------------------------
+## eBPF / BTF (CO-RE) runtime — dae/daed/honk can run on this
+## ---------------------------------------------------------------------------
+CONFIG_KERNEL_DEBUG_INFO=y
+# CONFIG_KERNEL_DEBUG_INFO_REDUCED is not set
+CONFIG_KERNEL_DEBUG_INFO_BTF=y
+CONFIG_KERNEL_CGROUP_BPF=y
+CONFIG_KERNEL_XDP_SOCKETS=y
+CONFIG_KERNEL_BPF_EVENTS=y
+CONFIG_KERNEL_FTRACE=y
+CONFIG_KERNEL_FUNCTION_TRACER=y
+CONFIG_KERNEL_DYNAMIC_FTRACE=y
+CONFIG_KERNEL_NET_NS=y
+CONFIG_PACKAGE_kmod-nft-tproxy=y
+CONFIG_PACKAGE_kmod-nft-socket=y
 
-## BCP38 anti-spoofing on WAN (enabled by the uci-defaults overlay).
-CONFIG_PACKAGE_luci-app-bcp38=y
-CONFIG_PACKAGE_luci-i18n-bcp38-zh-cn=y
+## ---------------------------------------------------------------------------
+## 4G/5G cellular modems + phone USB tethering (plug and play)
+## ---------------------------------------------------------------------------
+CONFIG_PACKAGE_kmod-usb-net=y
+CONFIG_PACKAGE_kmod-usb-net-ipheth=y
+CONFIG_PACKAGE_usbmuxd=y
+CONFIG_PACKAGE_kmod-usb-net-rndis=y
+CONFIG_PACKAGE_kmod-usb-net-cdc-ncm=y
+CONFIG_PACKAGE_kmod-usb-net-cdc-ether=y
+CONFIG_PACKAGE_kmod-usb-net-cdc-mbim=y
+CONFIG_PACKAGE_kmod-usb-net-qmi-wwan=y
+CONFIG_PACKAGE_kmod-usb-net-huawei-cdc-ncm=y
+CONFIG_PACKAGE_kmod-usb-net-hso=y
+CONFIG_PACKAGE_kmod-usb-serial-option=y
+CONFIG_PACKAGE_kmod-usb-serial-wwan=y
+CONFIG_PACKAGE_kmod-usb-acm=y
+CONFIG_PACKAGE_uqmi=y
+CONFIG_PACKAGE_umbim=y
+CONFIG_PACKAGE_comgt=y
+CONFIG_PACKAGE_usb-modeswitch=y
 
-## Diagnostics and utilities
+## ---------------------------------------------------------------------------
+## USB 3.0 storage + filesystems (ext4/ntfs3/exfat/vfat) and MTD unlock
+## ---------------------------------------------------------------------------
+CONFIG_PACKAGE_kmod-usb3=y
+CONFIG_PACKAGE_kmod-usb-storage=y
+CONFIG_PACKAGE_kmod-usb-storage-uas=y
+CONFIG_PACKAGE_kmod-fs-ext4=y
+CONFIG_PACKAGE_kmod-fs-ntfs3=y
+CONFIG_PACKAGE_kmod-fs-exfat=y
+CONFIG_PACKAGE_kmod-fs-vfat=y
+CONFIG_PACKAGE_block-mount=y
+CONFIG_PACKAGE_kmod-mtd-rw=y
+
+## ---------------------------------------------------------------------------
+## Honk (eBPF transparent proxy): package + all runtime dependencies
+## feeds (build.yml FEEDS): src-git honk https://github.com/kenzok8/openwrt-honk
+##                           src-git small https://github.com/kenzok8/small
+## ---------------------------------------------------------------------------
+CONFIG_PACKAGE_honk=y
+CONFIG_PACKAGE_luci-app-honk=y
+CONFIG_PACKAGE_kmod-sched-core=y
+CONFIG_PACKAGE_kmod-sched-bpf=y
+CONFIG_PACKAGE_kmod-veth=y
+CONFIG_PACKAGE_kmod-nft-queue=y
+CONFIG_PACKAGE_ip-full=y
+CONFIG_PACKAGE_sqlite3-cli=y
+CONFIG_PACKAGE_coreutils-stat=y
+CONFIG_PACKAGE_usign=y
+CONFIG_PACKAGE_ca-bundle=y
+CONFIG_PACKAGE_jsonfilter=y
+CONFIG_PACKAGE_jshn=y
+CONFIG_PACKAGE_ubus=y
+CONFIG_PACKAGE_v2ray-geoip=y
+CONFIG_PACKAGE_v2ray-geosite=y
+CONFIG_PACKAGE_ucode-mod-socket=y
+CONFIG_PACKAGE_cgi-io=y
+CONFIG_PACKAGE_rpcd=y
+CONFIG_PACKAGE_luci-base=y
 CONFIG_PACKAGE_curl=y
-CONFIG_PACKAGE_htop=y
