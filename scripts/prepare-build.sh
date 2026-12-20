@@ -103,6 +103,18 @@ if [[ -f feeds/small/xray-core/Makefile ]]; then
   grep -q '^PKG_BUILD_DEPENDS:=golang1\.27/host$' feeds/small/xray-core/Makefile ||
     log::die "small/xray-core Makefile layout changed: could not point it at golang1.27/host"
 fi
+#     small's shadowsocksr-libev ships a hand-written ss-check helper whose
+#     alarm_func is declared `static void alarm_func()` (no args); GCC 15
+#     rejects passing it to signal() (which wants void (*)(int)). Give it
+#     the standard signature and silence the unused argument.
+if [[ -f feeds/small/shadowsocksr-libev/src/server/check.c ]]; then
+  f=feeds/small/shadowsocksr-libev/src/server/check.c
+  log::info "Feed fixup: small/shadowsocksr-libev check.c signal prototype"
+  sed -i 's/^static void alarm_func()$/static void alarm_func(int sig)/' "$f"
+  sed -i '/^static void alarm_func(int sig)$/,/^}$/ s/^{$/{\n    (void)sig;/' "$f"
+  grep -q '^static void alarm_func(int sig)$' "$f" ||
+    log::die "small/shadowsocksr-libev check.c layout changed: could not fix signal prototype"
+fi
 if [[ -n "$FEEDS" ]]; then
   log::info "Installing custom feeds:"
   while IFS= read -r line; do
