@@ -30,6 +30,7 @@ env:
   # The MTK feeds ship inside the source tree; add your own feeds here, one
   # `src-git <name> <url>` per line.
   FEEDS: |
+    src-git honk https://github.com/kenzok8/openwrt-honk
     src-git small https://github.com/kenzok8/small
 
 jobs:
@@ -224,6 +225,11 @@ jobs:
           if ! make -j"$(nproc)"; then
             echo "===== build failed: retry mt_wifi with V=s ====="
             make -j1 V=s package/mtk/drivers/mt_wifi/compile || true
+            for p in feeds/small/xray-core feeds/small/shadowsocksr-libev; do
+              [[ -f "package/feeds/small/${p##*/}/Makefile" ]] || continue
+              echo "===== retry ${p##*/} with V=s ====="
+              make -j1 V=s "package/feeds/small/${p##*/}/compile" || true
+            done
             exit 1
           fi
 

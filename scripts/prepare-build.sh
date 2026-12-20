@@ -92,6 +92,17 @@ fi
 log::info "Updating all feeds"
 ./scripts/feeds update -a
 
+# 1a. Feed fixups that must land before `feeds install` (it scans the
+#     Makefiles into tmp/.config-package.in).
+#     The small feed's xray-core builds with `golang/host` (default Go 1.26)
+#     while xray-core >= v26.11.9 requires Go 1.27 (go.mod). Point it at the
+#     packages feed's golang1.27 instead; guarded so a feed rename fails loudly.
+if [[ -f feeds/small/xray-core/Makefile ]]; then
+  log::info "Feed fixup: small/xray-core -> golang1.27/host"
+  sed -i 's#^PKG_BUILD_DEPENDS:=golang/host$#PKG_BUILD_DEPENDS:=golang1.27/host#' feeds/small/xray-core/Makefile
+  grep -q '^PKG_BUILD_DEPENDS:=golang1\.27/host$' feeds/small/xray-core/Makefile ||
+    log::die "small/xray-core Makefile layout changed: could not point it at golang1.27/host"
+fi
 if [[ -n "$FEEDS" ]]; then
   log::info "Installing custom feeds:"
   while IFS= read -r line; do
