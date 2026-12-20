@@ -30,7 +30,6 @@ env:
   # The MTK feeds ship inside the source tree; add your own feeds here, one
   # `src-git <name> <url>` per line.
   FEEDS: |
-    src-git honk https://github.com/kenzok8/openwrt-honk
     src-git small https://github.com/kenzok8/small
 
 jobs:
